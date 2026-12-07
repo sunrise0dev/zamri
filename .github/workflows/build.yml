@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Zamri
+        run: ./scripts/build.sh
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zamri-macos
+          path: |
+            dist/Zamri-macos.zip
+            dist/Zamri-macos.sha256.txt
+
+      # При публикации тега vX.Y.Z файлы сами прикрепляются к релизу
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/Zamri-macos.zip dist/Zamri-macos.sha256.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/Zamri-macos.zip dist/Zamri-macos.sha256.txt \
+              --title "$GITHUB_REF_NAME" --notes "Zamri $GITHUB_REF_NAME"
+          fi

@@ -1,18 +1,38 @@
 #!/bin/bash
-# Собирает архив для GitHub Releases: dist/Zamri-macos.zip
+# Сборка Zamri на macOS (нужны Xcode или Command Line Tools: xcode-select --install).
+# Результат: dist/Zamri-macos.zip и dist/Zamri-macos.sha256.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-chmod 755 src/Zamri.app/Contents/MacOS/Zamri src/Zamri.app/Contents/Resources/*.sh
-mkdir -p dist
-rm -f dist/Zamri-macos.zip dist/Zamri-macos.sha256.txt
+VERSION="$(cat VERSION)"
+OUT="dist"
+APP="$OUT/Zamri.app"
+SDK="$(xcrun --sdk macosx --show-sdk-path)"
 
-if command -v ditto >/dev/null; then
-  ditto -c -k --keepParent src/Zamri.app dist/Zamri-macos.zip   # macOS
-else
-  (cd src && zip -qry ../dist/Zamri-macos.zip Zamri.app)          # Linux
-fi
-# Контрольная сумма: загрузите её в релиз рядом с архивом
-(cd dist && { shasum -a 256 Zamri-macos.zip 2>/dev/null || sha256sum Zamri-macos.zip; } > Zamri-macos.sha256.txt)
-echo "Готово: dist/Zamri-macos.zip и dist/Zamri-macos.sha256.txt"
-cat dist/Zamri-macos.sha256.txt
+rm -rf "$APP" "$OUT/Zamri-macos.zip" "$OUT/Zamri-macos.sha256.txt" "$OUT/bin"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$OUT/bin"
+
+# Универсальное приложение: Apple Silicon + Intel
+for ARCH in arm64 x86_64; do
+  echo "Компилирую для $ARCH…"
+  xcrun swiftc -O -parse-as-library \
+    -sdk "$SDK" -target "$ARCH-apple-macos13.0" \
+    app/Sources/*.swift \
+    -o "$OUT/bin/Zamri-$ARCH"
+done
+lipo -create "$OUT/bin/Zamri-arm64" "$OUT/bin/Zamri-x86_64" -output "$APP/Contents/MacOS/Zamri"
+rm -rf "$OUT/bin"
+
+sed "s/__VERSION__/$VERSION/g" app/Info.plist > "$APP/Contents/Info.plist"
+cp resources/* "$APP/Contents/Resources/"
+chmod 755 "$APP/Contents/MacOS/Zamri" "$APP/Contents/Resources/"*.sh
+
+# Подпись без сертификата (ad-hoc): обязательна для запуска на Apple Silicon
+codesign --force --deep --sign - "$APP"
+codesign --verify --deep --strict "$APP"
+
+(cd "$OUT" && ditto -c -k --keepParent Zamri.app Zamri-macos.zip \
+           && shasum -a 256 Zamri-macos.zip > Zamri-macos.sha256.txt)
+
+echo "Готово: $OUT/Zamri-macos.zip ($VERSION)"
+cat "$OUT/Zamri-macos.sha256.txt"
