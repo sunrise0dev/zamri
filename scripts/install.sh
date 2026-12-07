@@ -19,10 +19,10 @@ trap 'rm -rf "$TMP"' EXIT
 
 echo "Скачиваю Zamri…"
 $CURL "$URL" -o "$TMP/Zamri-macos.zip"
-$CURL "$URL.sha256" -o "$TMP/Zamri-macos.zip.sha256"
+$CURL "${URL%.zip}.sha256.txt" -o "$TMP/Zamri-macos.sha256.txt"
 
 echo "Проверяю контрольную сумму…"
-(cd "$TMP" && shasum -a 256 -c Zamri-macos.zip.sha256) || {
+(cd "$TMP" && shasum -a 256 -c Zamri-macos.sha256.txt) || {
   echo "Ошибка: архив повреждён или подменён. Установка отменена." >&2
   exit 1
 }
