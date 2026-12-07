@@ -18,6 +18,15 @@ jobs:
       - name: Build Zamri
         run: ./scripts/build.sh
 
+      - name: Check app bundle
+        run: |
+          cd dist
+          find Zamri.app -type f | sort
+          lipo -info Zamri.app/Contents/MacOS/Zamri
+          codesign -dv Zamri.app 2>&1 | grep -E "Identifier|Signature"
+          plutil -p Zamri.app/Contents/Info.plist | grep -E "Version|LSUIElement|Minimum"
+          cat Zamri-macos.sha256.txt
+
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
