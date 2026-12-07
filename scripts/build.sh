@@ -14,7 +14,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$OUT/bin"
 
 # Универсальное приложение: Apple Silicon + Intel
 for ARCH in arm64 x86_64; do
-  echo "Компилирую для $ARCH…"
+  echo "Компилирую для ${ARCH}…"
   xcrun swiftc -O -parse-as-library \
     -sdk "$SDK" -target "$ARCH-apple-macos13.0" \
     app/Sources/*.swift \
