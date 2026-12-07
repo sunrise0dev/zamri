@@ -1,0 +1,8 @@
+# Сервисы, которые показывают, с какого IP вы пришли.
+# Одна ссылка на строку. Подходят адреса, которые в ответ отдают IP-адрес.
+# Строки с # в начале не учитываются.
+https://api.ipify.org
+https://ifconfig.me/ip
+https://icanhazip.com
+https://ipinfo.io/ip
+https://checkip.amazonaws.com
