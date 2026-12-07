@@ -6,7 +6,12 @@
 set -e
 
 REPO="${ZAMRI_REPO:-sunrise0dev/zamri}"
-URL="https://github.com/$REPO/releases/latest/download/Zamri-macos.zip"
+# По умолчанию — последний стабильный релиз. Конкретная версия: ZAMRI_VERSION=v0.2.0-beta
+if [ -n "${ZAMRI_VERSION:-}" ]; then
+  URL="https://github.com/$REPO/releases/download/$ZAMRI_VERSION/Zamri-macos.zip"
+else
+  URL="https://github.com/$REPO/releases/latest/download/Zamri-macos.zip"
+fi
 CURL="curl -fsSL --proto =https --tlsv1.2"
 
 if [ "$(uname)" != "Darwin" ]; then
@@ -17,7 +22,7 @@ fi
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-echo "Скачиваю Zamri…"
+echo "Скачиваю Zamri ${ZAMRI_VERSION:-(последняя версия)}…"
 $CURL "$URL" -o "$TMP/Zamri-macos.zip"
 $CURL "${URL%.zip}.sha256.txt" -o "$TMP/Zamri-macos.sha256.txt"
 

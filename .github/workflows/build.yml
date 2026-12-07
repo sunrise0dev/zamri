@@ -41,9 +41,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Теги с дефисом (v0.2.0-beta) публикуются как предварительные и не становятся «последней версией»
+          EXTRA=""
+          case "$GITHUB_REF_NAME" in *-*) EXTRA="--prerelease --latest=false" ;; esac
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/Zamri-macos.zip dist/Zamri-macos.sha256.txt --clobber
           else
             gh release create "$GITHUB_REF_NAME" dist/Zamri-macos.zip dist/Zamri-macos.sha256.txt \
-              --title "$GITHUB_REF_NAME" --notes "Zamri $GITHUB_REF_NAME"
+              --title "$GITHUB_REF_NAME" --notes "Zamri $GITHUB_REF_NAME" $EXTRA
           fi
