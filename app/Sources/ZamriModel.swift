@@ -266,6 +266,19 @@ final class ZamriModel: ObservableObject {
         }
     }
 
+    /// После обновления приложения перезапускаем фоновый агент, чтобы он взял новую версию скрипта.
+    func restartAgentIfUpdated() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let versionURL = dir.appendingPathComponent("app-version")
+        let previous = (try? String(contentsOf: versionURL, encoding: .utf8)) ?? ""
+        if previous != version {
+            if !previous.isEmpty {
+                run("/bin/launchctl", ["kickstart", "-k", "gui/\(getuid())/\(label)"])
+            }
+            try? version.write(to: versionURL, atomically: true, encoding: .utf8)
+        }
+    }
+
     func registerLoginItem() {
         try? SMAppService.mainApp.register()
     }

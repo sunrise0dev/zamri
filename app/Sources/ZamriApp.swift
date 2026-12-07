@@ -10,6 +10,7 @@ struct ZamriApp: App {
         MenuBarExtra {
             MenuView()
                 .environmentObject(model)
+                .environmentObject(Updater.shared)
         } label: {
             Image(systemName: model.statusSymbol)
         }
@@ -34,7 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         model.ensureAgent()
+        model.restartAgentIfUpdated()
         model.registerLoginItem()
+        _ = Updater.shared   // запускает проверку обновлений
         if model.isFirstRun {
             model.markWelcomed()
             model.openAppsWindow(welcome: true)

@@ -23,6 +23,7 @@ extension View {
 
 struct MenuView: View {
     @EnvironmentObject var model: ZamriModel
+    @EnvironmentObject var updater: Updater
 
     private struct Status {
         let icon: String
@@ -59,6 +60,9 @@ struct MenuView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
+            if updater.available != nil || updater.lastError != nil || updater.upToDateShown {
+                updateCard
+            }
             statusCard
             ipCard
             protectionCard
@@ -78,6 +82,35 @@ struct MenuView: View {
                 .font(.system(size: 17, weight: .semibold))
             Spacer()
         }
+    }
+
+    private var updateCard: some View {
+        HStack(spacing: 10) {
+            if let update = updater.available {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 22))
+                    .foregroundColor(.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Доступна версия \(update.version)").font(.system(size: 13, weight: .semibold))
+                    Text("У вас \(updater.currentVersion)").font(.caption).foregroundColor(.secondary)
+                }
+                Spacer(minLength: 0)
+                if updater.installing {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button("Обновить") { updater.install() }
+                }
+            } else if let error = updater.lastError {
+                Image(systemName: "exclamationmark.circle").foregroundColor(.orange)
+                Text(error).font(.caption)
+                Spacer(minLength: 0)
+            } else {
+                Image(systemName: "checkmark.circle").foregroundColor(.green)
+                Text("У вас последняя версия \(updater.currentVersion)").font(.caption)
+                Spacer(minLength: 0)
+            }
+        }
+        .card()
     }
 
     private var statusCard: some View {
@@ -190,6 +223,13 @@ struct MenuView: View {
             }
             Spacer()
             Menu {
+                Button(updater.checking ? "Проверяю обновления…" : "Проверить обновления") {
+                    updater.upToDateShown = false
+                    updater.check(userInitiated: true)
+                }
+                .disabled(updater.checking)
+                Text("Версия \(updater.currentVersion)")
+                Divider()
                 Button("Удалить Zamri…") { model.confirmUninstall() }
                 Divider()
                 Button("Выйти (защита продолжит работать)") { NSApp.terminate(nil) }
